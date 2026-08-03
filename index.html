@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Hair Quiz</title>
+<style>
+  :root {
+    --bg: #171122;
+    --bg-spot: #241a35;
+    --card: #221933;
+    --card-line: #362747;
+    --gold: #ffc93c;
+    --coral: #ff6b5b;
+    --text: #fdf6e9;
+    --text-dim: #c9beda;
+    --skin: #f0b98d;
+    --skin-shade: #d99a6c;
+    --blush: #f28b7f;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    background:
+      radial-gradient(ellipse 700px 500px at 50% 0%, var(--bg-spot), transparent 70%),
+      var(--bg);
+    overflow-x: hidden;
+  }
+
+  .stage {
+    width: 100%;
+    max-width: 480px;
+    text-align: center;
+  }
+
+  .marquee {
+    font-family: "Arial Black", Impact, "Helvetica Neue", sans-serif;
+    font-weight: 900;
+    font-size: clamp(28px, 7vw, 40px);
+    letter-spacing: 0.02em;
+    line-height: 1.05;
+    color: var(--gold);
+    text-shadow: 0 0 18px rgba(255, 201, 60, 0.45);
+    text-wrap: balance;
+    margin: 0 0 6px;
+  }
+
+  .marquee span { color: var(--coral); }
+
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 0 0 28px;
+  }
+
+  .card {
+    position: relative;
+    background: var(--card);
+    border: 2px dashed var(--card-line);
+    border-radius: 22px;
+    padding: 36px 28px 30px;
+  }
+
+  .bulbs {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .bulb {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 8px 2px rgba(255, 201, 60, 0.55);
+    animation: twinkle 1.8s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bulb { animation: none; }
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
+  }
+
+  .counter {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    margin-bottom: 18px;
+  }
+  .counter b { color: var(--gold); font-variant-numeric: tabular-nums; }
+
+  .question {
+    font-size: clamp(19px, 4.6vw, 23px);
+    font-weight: 700;
+    line-height: 1.35;
+    margin: 0 0 24px;
+    text-wrap: balance;
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 2px solid var(--card-line);
+    background: #17102420;
+    background: rgba(23, 17, 34, 0.4);
+    color: var(--text);
+    font-size: 16px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+  input[type="text"]::placeholder { color: var(--text-dim); opacity: 0.7; }
+  input[type="text"]:focus {
+    border-color: var(--gold);
+  }
+
+  button {
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+  button:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 2px;
+  }
+  button:active { transform: scale(0.97); }
+
+  .submit-btn {
+    background: var(--coral);
+    color: #2a0f0c;
+  }
+  .submit-btn:hover { filter: brightness(1.08); }
+
+  .next-btn {
+    background: var(--gold);
+    color: #2a2005;
+    margin-top: 4px;
+  }
+  .next-btn:hover { filter: brightness(1.08); }
+
+  .reveal {
+    display: none;
+  }
+  .reveal.show {
+    display: block;
+    animation: pop 0.4s cubic-bezier(.34,1.56,.64,1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal.show { animation: none; }
+  }
+  @keyframes pop {
+    0% { opacity: 0; transform: scale(0.85) translateY(6px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .quiz-body.hidden { display: none; }
+
+  .mascot-wrap {
+    position: relative;
+    width: 168px;
+    height: 168px;
+    margin: 0 auto 18px;
+  }
+
+  .shine {
+    position: absolute;
+    inset: -14px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,201,60,0.5), transparent 65%);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shine { animation: none; }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.5; transform: scale(0.96); }
+    50% { opacity: 1; transform: scale(1.04); }
+  }
+
+  .verdict {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--coral);
+    margin: 0 0 8px;
+  }
+
+  .verdict-sub {
+    font-family: "Arial Black", Impact, "Helvetica Neue", sans-serif;
+    font-weight: 900;
+    font-size: clamp(26px, 7.5vw, 36px);
+    line-height: 1.15;
+    color: var(--gold);
+    text-shadow: 0 0 18px rgba(255, 201, 60, 0.45);
+    text-wrap: balance;
+    margin: 0 0 22px;
+  }
+
+  .you-said {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: -12px 0 20px;
+  }
+  .you-said b { color: var(--text); font-weight: 600; }
+
+  .score {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 22px;
+    letter-spacing: 0.05em;
+  }
+  .score b { color: var(--coral); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <h1 class="marquee">The Hair Quiz<span>.</span></h1>
+  <p class="subtitle">simple questions, honest answers</p>
+
+  <div class="card">
+    <div class="bulbs" id="bulbs"></div>
+
+    <div class="quiz-body" id="quizBody">
+      <div class="counter">QUESTION <b id="qNum">1</b> / <b id="qTotal">6</b></div>
+      <p class="question" id="questionText">What's your favorite hairstyle?</p>
+      <form id="answerForm">
+        <input type="text" id="answerInput" placeholder="Type any answer…" autocomplete="off" />
+        <button type="submit" class="submit-btn">Lock In Answer</button>
+      </form>
+    </div>
+
+    <div class="reveal" id="reveal">
+      <div class="mascot-wrap">
+        <div class="shine"></div>
+        <svg viewBox="0 0 200 200" width="168" height="168" role="img" aria-label="A cheerful bald man giving a thumbs up">
+          <ellipse cx="100" cy="185" rx="70" ry="10" fill="#000" opacity="0.25"/>
+          <path d="M40 150 Q100 120 160 150 L160 200 L40 200 Z" fill="#4a3f63"/>
+          <path d="M40 150 Q100 120 160 150 L160 162 Q100 134 40 162 Z" fill="#5c4f79"/>
+          <ellipse cx="100" cy="105" rx="58" ry="62" fill="var(--skin)"/>
+          <path d="M42 100 Q40 55 100 48 Q160 55 158 100 Q158 78 100 74 Q42 78 42 100 Z" fill="var(--skin)"/>
+          <ellipse cx="34" cy="112" rx="10" ry="14" fill="var(--skin)"/>
+          <ellipse cx="166" cy="112" rx="10" ry="14" fill="var(--skin)"/>
+          <ellipse cx="76" cy="108" rx="6" ry="7" fill="#2a1f1a"/>
+          <ellipse cx="124" cy="108" rx="6" ry="7" fill="#2a1f1a"/>
+          <ellipse cx="78" cy="105" rx="2" ry="2.4" fill="#fff"/>
+          <ellipse cx="126" cy="105" rx="2" ry="2.4" fill="#fff"/>
+          <path d="M66 92 Q76 84 87 90" stroke="#7a5233" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M113 90 Q124 84 134 92" stroke="#7a5233" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <ellipse cx="60" cy="128" rx="10" ry="6" fill="var(--blush)" opacity="0.55"/>
+          <ellipse cx="140" cy="128" rx="10" ry="6" fill="var(--blush)" opacity="0.55"/>
+          <path d="M72 132 Q100 156 128 132" stroke="#7a4a35" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M78 136 Q100 150 122 136 Q100 145 78 136 Z" fill="#fff"/>
+          <ellipse cx="76" cy="60" rx="10" ry="5" fill="#fff" opacity="0.85"/>
+          <g transform="translate(148 138) rotate(-18)">
+            <rect x="-11" y="-4" width="30" height="24" rx="10" fill="var(--skin)"/>
+            <rect x="-14" y="-30" width="15" height="30" rx="7" fill="var(--skin-shade)"/>
+          </g>
+        </svg>
+      </div>
+      <p class="verdict">Correct!</p>
+      <p class="verdict-sub">Saj is Bald and that's never gonna change!</p>
+      <p class="you-said">You answered: <b id="userAnswer"></b></p>
+      <button class="next-btn" id="nextBtn">Next Question</button>
+      <div class="score">STREAK OF UNDENIABLE TRUTH: <b id="streak">0</b></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var questions = [
+    "What's your favorite hairstyle?",
+    "Name a shampoo brand.",
+    "How often should you get a haircut?",
+    "What color is your hair?",
+    "Straight, curly, or wavy?",
+    "What's a good cure for baldness?"
+  ];
+
+  var qIndex = 0;
+  var streak = 0;
+
+  var quizBody = document.getElementById('quizBody');
+  var reveal = document.getElementById('reveal');
+  var questionText = document.getElementById('questionText');
+  var qNum = document.getElementById('qNum');
+  var answerInput = document.getElementById('answerInput');
+  var userAnswer = document.getElementById('userAnswer');
+  var streakEl = document.getElementById('streak');
+
+  document.getElementById('qTotal').textContent = questions.length;
+
+  function showQuestion() {
+    questionText.textContent = questions[qIndex % questions.length];
+    qNum.textContent = (qIndex % questions.length) + 1;
+    answerInput.value = '';
+    reveal.classList.remove('show');
+    quizBody.classList.remove('hidden');
+    try { answerInput.focus(); } catch (err) {}
+  }
+
+  document.getElementById('answerForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var val = answerInput.value.trim();
+    userAnswer.textContent = val.length ? val : '(nothing, bold move)';
+    streak += 1;
+    streakEl.textContent = streak;
+    quizBody.classList.add('hidden');
+    reveal.classList.add('show');
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', function () {
+    qIndex += 1;
+    showQuestion();
+  });
+
+  var bulbsWrap = document.getElementById('bulbs');
+  var bulbCount = 14;
+  for (var i = 0; i < bulbCount; i++) {
+    var angle = (i / bulbCount) * Math.PI * 2;
+    var b = document.createElement('div');
+    b.className = 'bulb';
+    var rx = 49, ry = 49;
+    var left = 50 + rx * Math.cos(angle);
+    var top = 50 + ry * Math.sin(angle);
+    b.style.left = left + '%';
+    b.style.top = top + '%';
+    b.style.animationDelay = (i * 0.13) + 's';
+    bulbsWrap.appendChild(b);
+  }
+
+  showQuestion();
+</script>
+</body>
+</html>
